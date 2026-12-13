@@ -1,6 +1,6 @@
 # CDPcore CD Player for Home Assistant
 
-[![Validate Integration](https://github.com/smaartscz/ha-cdpcore/actions/workflows/validate.yml/badge.svg)](https://github.com/smaartscz/ha-cdpcore/actions/workflows/validate.yml)
+[![Validate Integration](https://github.com/smaartscz/ha-cdpcore/actions/workflows/validate.yaml/badge.svg)](https://github.com/smaartscz/ha-cdpcore/actions/workflows/validate.yaml)
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![AI Slop](https://img.shields.io/badge/100%25-AI%20Slop-ff69b4.svg)](#disclaimer)
 
