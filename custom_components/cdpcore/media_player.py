@@ -147,7 +147,11 @@ class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntit
     async def async_play_media(
         self, media_type: MediaType | str, media_id: str, **kwargs
     ) -> None:
-        """Spustí konkrétní skladbu podle jejího čísla (media_id)."""
+        """Spustí celé CD (cd_root) nebo konkrétní skladbu podle jejího čísla."""
+        if media_id == "cd_root":
+            await self.coordinator.async_command("/play")
+            return
+
         track_num = int(media_id)
         await self.coordinator.async_command(f"/play/{track_num}")
 
