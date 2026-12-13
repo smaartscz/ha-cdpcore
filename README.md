@@ -1,6 +1,6 @@
 # CDPcore CD Player for Home Assistant
 
-[![Validate Integration](https://github.com/tvoje-jmeno/ha-cdpcore/actions/workflows/validate.yml/badge.svg)](https://github.com/tvoje-jmeno/ha-cdpcore/actions/workflows/validate.yml)
+[![Validate Integration](https://github.com/smaartscz/ha-cdpcore/actions/workflows/validate.yml/badge.svg)](https://github.com/smaartscz/ha-cdpcore/actions/workflows/validate.yml)
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 [![AI Slop](https://img.shields.io/badge/100%25-AI%20Slop-ff69b4.svg)](#disclaimer)
 
@@ -39,7 +39,7 @@ Custom Home Assistant integration for [CDPcore](https://github.com/ccarrascoc85/
 
 1. Open **HACS** in Home Assistant.
 2. Click the three dots (`⋮`) in the top right corner and select **Custom repositories**.
-3. Add `https://github.com/tvoje-jmeno/ha-cdpcore` with category **Integration**.
+3. Add `https://github.com/smaartscz/ha-cdpcore` with category **Integration**.
 4. Search for **CDPcore CD Player** in HACS and click **Download**.
 5. Restart Home Assistant.
 
