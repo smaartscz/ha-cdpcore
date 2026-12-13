@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Připojit CDPcore přehrávač",
+        "description": "Zadej IP adresu nebo hostname Raspberry Pi s CDPcore.",
+        "data": {
+          "host": "Host / IP adresa",
+          "port": "Port"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Objeven CDPcore přehrávač",
+        "description": "Chceš přidat nalezený přehrávač na adrese **{host}:{port}**?"
+      }
+    },
+    "error": {
+      "cannot_connect": "Nelze se připojit k CDPcore API (/health)."
+    },
+    "abort": {
+      "already_configured": "Tento přehrávač je již nakonfigurován.",
+      "not_cdpcore": "Nalezená HTTP služba není CDPcore přehrávač."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení CDPcore přehrávače",
+        "description": "Uprav připojení nebo interval aktualizace času skladby.",
+        "data": {
+          "host": "Host / IP adresa",
+          "port": "Port",
+          "scan_interval": "Interval aktualizace (sekundy)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nelze se připojit k CDPcore API (/health) na nové adrese."
+    }
+  }
+}

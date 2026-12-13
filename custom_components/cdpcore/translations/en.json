@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect CDPcore CD Player",
+        "description": "Enter the IP address or hostname of the Raspberry Pi running CDPcore.",
+        "data": {
+          "host": "Host / IP address",
+          "port": "Port"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "CDPcore CD Player Discovered",
+        "description": "Do you want to add the discovered player at **{host}:{port}**?"
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to the CDPcore API (/health)."
+    },
+    "abort": {
+      "already_configured": "This player is already configured.",
+      "not_cdpcore": "The discovered HTTP service is not a CDPcore player."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "CDPcore Player Settings",
+        "description": "Update the connection details or track position polling interval.",
+        "data": {
+          "host": "Host / IP address",
+          "port": "Port",
+          "scan_interval": "Update interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to the CDPcore API (/health) at the new address."
+    }
+  }
+}
