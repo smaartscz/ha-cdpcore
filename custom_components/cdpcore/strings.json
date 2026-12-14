@@ -6,12 +6,16 @@
         "description": "Zadej IP adresu nebo hostname Raspberry Pi s CDPcore.",
         "data": {
           "host": "Host / IP adresa",
-          "port": "Port"
+          "port": "Port",
+          "volume_control": "Povolit ovládání hlasitosti (nenativní rozšíření)"
         }
       },
       "zeroconf_confirm": {
         "title": "Objeven CDPcore přehrávač",
-        "description": "Chceš přidat nalezený přehrávač na adrese **{host}:{port}**?"
+        "description": "Chceš přidat nalezený přehrávač na adrese **{host}:{port}**?",
+        "data": {
+          "volume_control": "Povolit ovládání hlasitosti (nenativní rozšíření)"
+        }
       }
     },
     "error": {
@@ -30,7 +34,8 @@
         "data": {
           "host": "Host / IP adresa",
           "port": "Port",
-          "scan_interval": "Interval aktualizace (sekundy)"
+          "scan_interval": "Interval aktualizace (sekundy)",
+          "volume_control": "Povolit ovládání hlasitosti (nenativní rozšíření)"
         }
       }
     },

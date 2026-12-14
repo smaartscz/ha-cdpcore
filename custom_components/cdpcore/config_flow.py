@@ -12,8 +12,10 @@ from .const import (
     CONF_HOST,
     CONF_PORT,
     CONF_SCAN_INTERVAL,
+    CONF_VOLUME_CONTROL,
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_VOLUME_CONTROL,
     DOMAIN,
 )
 
@@ -60,7 +62,13 @@ class CDPcoreConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if await _validate_connection(self.hass, host, port):
                 return self.async_create_entry(
                     title=f"CDPcore ({host})",
-                    data={CONF_HOST: host, CONF_PORT: port},
+                    data={
+                        CONF_HOST: host,
+                        CONF_PORT: port,
+                        CONF_VOLUME_CONTROL: user_input.get(
+                            CONF_VOLUME_CONTROL, DEFAULT_VOLUME_CONTROL
+                        ),
+                    },
                 )
             errors["base"] = "cannot_connect"
 
@@ -68,6 +76,9 @@ class CDPcoreConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(CONF_HOST, default="cd-prehravac.local"): str,
                 vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
+                vol.Optional(
+                    CONF_VOLUME_CONTROL, default=DEFAULT_VOLUME_CONTROL
+                ): bool,
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
@@ -102,11 +113,22 @@ class CDPcoreConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data={
                     CONF_HOST: self._discovered_host,
                     CONF_PORT: self._discovered_port,
+                    CONF_VOLUME_CONTROL: user_input.get(
+                        CONF_VOLUME_CONTROL, DEFAULT_VOLUME_CONTROL
+                    ),
                 },
             )
 
+        schema = vol.Schema(
+            {
+                vol.Optional(
+                    CONF_VOLUME_CONTROL, default=DEFAULT_VOLUME_CONTROL
+                ): bool,
+            }
+        )
         return self.async_show_form(
             step_id="zeroconf_confirm",
+            data_schema=schema,
             description_placeholders={
                 "host": self._discovered_host,
                 "port": str(self._discovered_port),
@@ -131,11 +153,18 @@ class CDPcoreOptionsFlow(config_entries.OptionsFlow):
         current_interval = self._config_entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
         )
+        current_volume_control = self._config_entry.options.get(
+            CONF_VOLUME_CONTROL,
+            self._config_entry.data.get(CONF_VOLUME_CONTROL, DEFAULT_VOLUME_CONTROL),
+        )
 
         if user_input is not None:
             new_host = user_input[CONF_HOST].strip()
             new_port = user_input[CONF_PORT]
             new_interval = user_input[CONF_SCAN_INTERVAL]
+            new_volume_control = user_input.get(
+                CONF_VOLUME_CONTROL, DEFAULT_VOLUME_CONTROL
+            )
 
             if await _validate_connection(self.hass, new_host, new_port):
                 return self.async_create_entry(
@@ -144,6 +173,7 @@ class CDPcoreOptionsFlow(config_entries.OptionsFlow):
                         CONF_HOST: new_host,
                         CONF_PORT: new_port,
                         CONF_SCAN_INTERVAL: new_interval,
+                        CONF_VOLUME_CONTROL: new_volume_control,
                     },
                 )
             errors["base"] = "cannot_connect"
@@ -155,6 +185,9 @@ class CDPcoreOptionsFlow(config_entries.OptionsFlow):
                 vol.Required(CONF_SCAN_INTERVAL, default=current_interval): vol.All(
                     int, vol.Range(min=1, max=30)
                 ),
+                vol.Optional(
+                    CONF_VOLUME_CONTROL, default=current_volume_control
+                ): bool,
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

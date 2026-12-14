@@ -6,12 +6,16 @@
         "description": "Enter the IP address or hostname of the Raspberry Pi running CDPcore.",
         "data": {
           "host": "Host / IP address",
-          "port": "Port"
+          "port": "Port",
+          "volume_control": "Enable volume control (non-native extension)"
         }
       },
       "zeroconf_confirm": {
         "title": "CDPcore CD Player Discovered",
-        "description": "Do you want to add the discovered player at **{host}:{port}**?"
+        "description": "Do you want to add the discovered player at **{host}:{port}**?",
+        "data": {
+          "volume_control": "Enable volume control (non-native extension)"
+        }
       }
     },
     "error": {
@@ -30,7 +34,8 @@
         "data": {
           "host": "Host / IP address",
           "port": "Port",
-          "scan_interval": "Update interval (seconds)"
+          "scan_interval": "Update interval (seconds)",
+          "volume_control": "Enable volume control (non-native extension)"
         }
       }
     },
