@@ -20,7 +20,9 @@ from .const import (
     CONF_HOST,
     CONF_PORT,
     CONF_SCAN_INTERVAL,
+    CONF_VOLUME_CONTROL,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_VOLUME_CONTROL,
     DOMAIN,
     SYSTEM_INFO_INTERVAL,
 )
@@ -36,9 +38,11 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
         host: str,
         port: int,
         scan_interval: int = DEFAULT_SCAN_INTERVAL,
+        volume_control: bool = DEFAULT_VOLUME_CONTROL,
     ) -> None:
         self.host = host
         self.port = port
+        self.volume_control = volume_control
         self.base_url = f"http://{host}:{port}"
         self.ws_url = f"ws://{host}:{port}/ws"
         self.session = async_get_clientsession(hass)
@@ -141,6 +145,9 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
 
     async def async_set_volume(self, volume: int) -> dict | None:
         """Set output volume (0-100); gracefully handle HTTP 501 for bit-perfect DACs."""
+        if not self.volume_control:
+            _LOGGER.debug("Ovládání hlasitosti je v nastavení integrace vypnuté")
+            return None
         async with self.session.post(
             f"{self.base_url}/volume",
             json={"volume": volume},
@@ -157,8 +164,11 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
         self.async_set_updated_data(data)
         return data
 
-    async def async_set_mute(self, muted: bool | None = None) -> dict:
+    async def async_set_mute(self, muted: bool | None = None) -> dict | None:
         """Set or toggle mute state on the backend."""
+        if not self.volume_control:
+            _LOGGER.debug("Ovládání hlasitosti je v nastavení integrace vypnuté")
+            return None
         payload = {"muted": muted} if muted is not None else {}
         async with self.session.post(
             f"{self.base_url}/mute",
@@ -181,8 +191,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     host = entry.options.get(CONF_HOST, entry.data[CONF_HOST])
     port = entry.options.get(CONF_PORT, entry.data[CONF_PORT])
     scan_interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+    volume_control = entry.options.get(
+        CONF_VOLUME_CONTROL,
+        entry.data.get(CONF_VOLUME_CONTROL, DEFAULT_VOLUME_CONTROL),
+    )
 
-    coordinator = CDPcoreCoordinator(hass, host, port, scan_interval)
+    coordinator = CDPcoreCoordinator(
+        hass, host, port, scan_interval, volume_control=volume_control
+    )
     await coordinator.async_config_entry_first_refresh()
     coordinator.start_ws()
 

@@ -62,6 +62,8 @@ class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntit
     @property
     def supported_features(self) -> MediaPlayerEntityFeature:
         features = _BASE_FEATURES
+        if not self.coordinator.volume_control:
+            return features
         if "muted" in self._data:
             features |= MediaPlayerEntityFeature.VOLUME_MUTE
         if self._data.get("volume") is not None:
@@ -73,13 +75,17 @@ class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntit
 
     @property
     def volume_level(self) -> float | None:
+        if not self.coordinator.volume_control:
+            return None
         volume = self._data.get("volume")
         if volume is None:
             return None
         return round(volume / 100.0, 2)
 
     @property
-    def is_volume_muted(self) -> bool:
+    def is_volume_muted(self) -> bool | None:
+        if not self.coordinator.volume_control:
+            return None
         return bool(self._data.get("muted", False))
 
     @property
@@ -166,15 +172,21 @@ class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntit
         await self.coordinator.async_command("/prev")
 
     async def async_set_volume_level(self, volume: float) -> None:
+        if not self.coordinator.volume_control:
+            return
         target = max(0, min(100, round(volume * 100)))
         await self.coordinator.async_set_volume(target)
         self.async_write_ha_state()
 
     async def async_mute_volume(self, mute: bool) -> None:
+        if not self.coordinator.volume_control:
+            return
         await self.coordinator.async_set_mute(mute)
         self.async_write_ha_state()
 
     async def async_volume_up(self) -> None:
+        if not self.coordinator.volume_control:
+            return
         current = self._data.get("volume")
         if current is None:
             return
@@ -182,6 +194,8 @@ class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntit
         self.async_write_ha_state()
 
     async def async_volume_down(self) -> None:
+        if not self.coordinator.volume_control:
+            return
         current = self._data.get("volume")
         if current is None:
             return
