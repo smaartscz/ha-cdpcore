@@ -138,6 +138,37 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
         ) as resp:
             resp.raise_for_status()
         await self.async_request_refresh()
+
+    async def async_set_volume(self, volume: int) -> dict | None:
+        """Set output volume (0-100); gracefully handle HTTP 501 for bit-perfect DACs."""
+        async with self.session.post(
+            f"{self.base_url}/volume",
+            json={"volume": volume},
+            timeout=aiohttp.ClientTimeout(total=5),
+        ) as resp:
+            if resp.status == 501:
+                _LOGGER.warning(
+                    "CDPcore nepodporuje ovládání hlasitosti pro aktuální výstup (HTTP 501)"
+                )
+                await self.async_request_refresh()
+                return None
+            resp.raise_for_status()
+            data = await resp.json()
+        self.async_set_updated_data(data)
+        return data
+
+    async def async_set_mute(self, muted: bool | None = None) -> dict:
+        """Set or toggle mute state on the backend."""
+        payload = {"muted": muted} if muted is not None else {}
+        async with self.session.post(
+            f"{self.base_url}/mute",
+            json=payload,
+            timeout=aiohttp.ClientTimeout(total=5),
+        ) as resp:
+            resp.raise_for_status()
+            data = await resp.json()
+        self.async_set_updated_data(data)
+        return data
         
     async def async_get_tracks(self) -> list[dict]:
         async with self.session.get(

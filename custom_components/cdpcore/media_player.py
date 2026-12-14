@@ -29,20 +29,24 @@ async def async_setup_entry(
     async_add_entities([CDPcoreMediaPlayer(coordinator, entry)])
 
 
+_BASE_FEATURES = (
+    MediaPlayerEntityFeature.PLAY
+    | MediaPlayerEntityFeature.PAUSE
+    | MediaPlayerEntityFeature.STOP
+    | MediaPlayerEntityFeature.NEXT_TRACK
+    | MediaPlayerEntityFeature.PREVIOUS_TRACK
+    | MediaPlayerEntityFeature.BROWSE_MEDIA
+    | MediaPlayerEntityFeature.PLAY_MEDIA
+)
+
+VOLUME_STEP = 5
+
+
 class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntity):
     _attr_has_entity_name = True
     _attr_name = None
     _attr_device_class = MediaPlayerDeviceClass.RECEIVER
     _attr_media_content_type = MediaType.MUSIC
-    _attr_supported_features = (
-        MediaPlayerEntityFeature.PLAY
-        | MediaPlayerEntityFeature.PAUSE
-        | MediaPlayerEntityFeature.STOP
-        | MediaPlayerEntityFeature.NEXT_TRACK
-        | MediaPlayerEntityFeature.PREVIOUS_TRACK
-        | MediaPlayerEntityFeature.BROWSE_MEDIA
-        | MediaPlayerEntityFeature.PLAY_MEDIA
-    )
 
     def __init__(self, coordinator: CDPcoreCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
@@ -54,6 +58,29 @@ class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntit
     @property
     def _data(self) -> dict:
         return self.coordinator.data or {}
+
+    @property
+    def supported_features(self) -> MediaPlayerEntityFeature:
+        features = _BASE_FEATURES
+        if "muted" in self._data:
+            features |= MediaPlayerEntityFeature.VOLUME_MUTE
+        if self._data.get("volume") is not None:
+            features |= (
+                MediaPlayerEntityFeature.VOLUME_SET
+                | MediaPlayerEntityFeature.VOLUME_STEP
+            )
+        return features
+
+    @property
+    def volume_level(self) -> float | None:
+        volume = self._data.get("volume")
+        if volume is None:
+            return None
+        return round(volume / 100.0, 2)
+
+    @property
+    def is_volume_muted(self) -> bool:
+        return bool(self._data.get("muted", False))
 
     @property
     def state(self) -> MediaPlayerState:
@@ -137,6 +164,29 @@ class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntit
 
     async def async_media_previous_track(self) -> None:
         await self.coordinator.async_command("/prev")
+
+    async def async_set_volume_level(self, volume: float) -> None:
+        target = max(0, min(100, round(volume * 100)))
+        await self.coordinator.async_set_volume(target)
+        self.async_write_ha_state()
+
+    async def async_mute_volume(self, mute: bool) -> None:
+        await self.coordinator.async_set_mute(mute)
+        self.async_write_ha_state()
+
+    async def async_volume_up(self) -> None:
+        current = self._data.get("volume")
+        if current is None:
+            return
+        await self.coordinator.async_set_volume(min(100, int(current) + VOLUME_STEP))
+        self.async_write_ha_state()
+
+    async def async_volume_down(self) -> None:
+        current = self._data.get("volume")
+        if current is None:
+            return
+        await self.coordinator.async_set_volume(max(0, int(current) - VOLUME_STEP))
+        self.async_write_ha_state()
 
     async def async_play_media(
         self, media_type: MediaType | str, media_id: str, **kwargs
