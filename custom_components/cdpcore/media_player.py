@@ -13,11 +13,10 @@ from homeassistant.components.media_player import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import CDPcoreCoordinator
+from . import CDPcoreCoordinator, build_device_info
 from .const import DOMAIN
 
 
@@ -48,12 +47,7 @@ class CDPcoreMediaPlayer(CoordinatorEntity[CDPcoreCoordinator], MediaPlayerEntit
     def __init__(self, coordinator: CDPcoreCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_player"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=f"CDPcore ({coordinator.host})",
-            manufacturer="CDPcore",
-            model="Raspberry Pi CD Player",
-        )
+        self._attr_device_info = build_device_info(coordinator, entry)
         self._last_elapsed: int | None = None
         self._last_updated: datetime | None = None
 
