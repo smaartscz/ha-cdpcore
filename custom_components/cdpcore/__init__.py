@@ -25,10 +25,16 @@ from .const import (
     DEFAULT_VOLUME_CONTROL,
     DOMAIN,
     SYSTEM_INFO_INTERVAL,
+    UPDATE_CHECK_INTERVAL,
 )
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.MEDIA_PLAYER, Platform.BUTTON, Platform.SENSOR]
+PLATFORMS = [
+    Platform.MEDIA_PLAYER,
+    Platform.BUTTON,
+    Platform.SENSOR,
+    Platform.UPDATE,
+]
 
 
 class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
@@ -50,7 +56,9 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
         self._stop_ws = False
         self.system_info: dict[str, Any] = {}
         self.audio_devices: list[dict[str, Any]] = []
+        self.update_info: dict[str, Any] = {}
         self._last_system_fetch: float | None = None
+        self._last_update_check: float | None = None
 
         super().__init__(
             hass,
@@ -96,6 +104,12 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
         ):
             await self._async_refresh_system_info()
             self._last_system_fetch = now
+
+        if (
+            self._last_update_check is None
+            or (now - self._last_update_check) >= UPDATE_CHECK_INTERVAL
+        ):
+            await self.async_check_updates()
 
         return status
 
@@ -183,6 +197,57 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
     async def async_get_tracks(self) -> list[dict]:
         async with self.session.get(
             f"{self.base_url}/tracks", timeout=aiohttp.ClientTimeout(total=5)
+        ) as resp:
+            resp.raise_for_status()
+            return await resp.json()
+
+    async def async_system_action(self, action: str) -> dict | None:
+        """Execute a system action (restart_backend, restart_all, reboot, poweroff)."""
+        try:
+            async with self.session.post(
+                f"{self.base_url}/system/action",
+                json={"action": action},
+                timeout=aiohttp.ClientTimeout(total=5),
+            ) as resp:
+                resp.raise_for_status()
+                return await resp.json()
+        except aiohttp.ClientError as err:
+            # Reboot/poweroff/restart may close the connection mid-response
+            _LOGGER.debug("Systemová akce '%s' ukončila spojení: %s", action, err)
+            return None
+
+    async def async_check_updates(self) -> dict:
+        """Check current vs latest release on /system/update/check."""
+        try:
+            async with self.session.get(
+                f"{self.base_url}/system/update/check",
+                timeout=aiohttp.ClientTimeout(total=10),
+            ) as resp:
+                resp.raise_for_status()
+                data = await resp.json()
+            if isinstance(data, dict):
+                self.update_info = data
+                self._last_update_check = time.monotonic()
+            return self.update_info
+        except Exception as err:
+            _LOGGER.debug("Nepodařilo se načíst /system/update/check: %s", err)
+            self._last_update_check = time.monotonic()
+            return self.update_info
+
+    async def async_get_update_status(self) -> dict:
+        """Fetch ongoing update progress from /system/update/status."""
+        async with self.session.get(
+            f"{self.base_url}/system/update/status",
+            timeout=aiohttp.ClientTimeout(total=5),
+        ) as resp:
+            resp.raise_for_status()
+            return await resp.json()
+
+    async def async_apply_update(self) -> dict:
+        """Trigger software update via POST /system/update/apply."""
+        async with self.session.post(
+            f"{self.base_url}/system/update/apply",
+            timeout=aiohttp.ClientTimeout(total=10),
         ) as resp:
             resp.raise_for_status()
             return await resp.json()
