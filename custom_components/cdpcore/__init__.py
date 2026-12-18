@@ -53,6 +53,7 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
         self.ws_url = f"ws://{host}:{port}/ws"
         self.session = async_get_clientsession(hass)
         self._ws_task: asyncio.Task | None = None
+        self._system_task: asyncio.Task | None = None
         self._stop_ws = False
         self.system_info: dict[str, Any] = {}
         self.audio_devices: list[dict[str, Any]] = []
@@ -114,20 +115,47 @@ class CDPcoreCoordinator(DataUpdateCoordinator[dict]):
         return status
 
     def start_ws(self) -> None:
+        self._stop_ws = False
         if self._ws_task is None or self._ws_task.done():
-            self._stop_ws = False
             self._ws_task = self.hass.async_create_background_task(
                 self._ws_loop(), name=f"cdpcore_ws_{self.host}"
+            )
+        if self._system_task is None or self._system_task.done():
+            self._system_task = self.hass.async_create_background_task(
+                self._system_loop(), name=f"cdpcore_sys_{self.host}"
             )
 
     async def stop_ws(self) -> None:
         self._stop_ws = True
-        if self._ws_task:
-            self._ws_task.cancel()
+        for task in (self._ws_task, self._system_task):
+            if task:
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+
+    async def _system_loop(self) -> None:
+        while not self._stop_ws:
             try:
-                await self._ws_task
+                await asyncio.sleep(SYSTEM_INFO_INTERVAL)
+                if self._stop_ws:
+                    break
+                await self._async_refresh_system_info()
+                self._last_system_fetch = time.monotonic()
+                if (
+                    self._last_update_check is None
+                    or (time.monotonic() - self._last_update_check)
+                    >= UPDATE_CHECK_INTERVAL
+                ):
+                    await self.async_check_updates()
+                self.async_update_listeners()
             except asyncio.CancelledError:
-                pass
+                break
+            except Exception as err:
+                _LOGGER.debug(
+                    "Chyba při periodické aktualizaci systémových dat: %s", err
+                )
 
     async def _ws_loop(self) -> None:
         while not self._stop_ws:
